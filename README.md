@@ -10,14 +10,14 @@ API REST independiente para la base de un futuro sistema RAG especializado en un
 
 ## Instalación
 
-Desde la raíz del repositorio:
+Desde la raíz del repositorio: Powershell
 
 ```bash
-python -m venv .venv
-source .venv/Scripts/activate
+py -3.12 -m venv .venv
+.\.venv\Scripts\Activate.ps1
 python -m pip install --upgrade pip
 python -m pip install -r requirements-dev.txt
-cp .env.example .env
+Copy-Item .env.example .env
 ```
 
 `requirements.txt` contiene las dependencias de ejecución. `requirements-dev.txt` añade Pytest, HTTPX y Ruff. `.venv` y `.env` no se versionan.
