@@ -1,0 +1,7 @@
+$kind: collection
+name: CV RAG Backend
+description: Functional checks for the local CV RAG Backend foundation.
+variables:
+  - key: base_url
+    value: 'http://127.0.0.1:8000'
+    description: Local API origin. The Local environment supplies the same variable.

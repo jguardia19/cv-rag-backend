@@ -1,0 +1,20 @@
+$kind: http-request
+name: OpenAPI schema
+method: GET
+url: '{{base_url}}/openapi.json'
+order: 2000
+description: OpenAPI document used by Swagger UI and ReDoc.
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('Status is 200', function () {
+          pm.response.to.have.status(200);
+      });
+
+      pm.test('Health operation is documented', function () {
+          const schema = pm.response.json();
+          pm.expect(schema.info.title).to.eql('CV RAG Backend');
+          pm.expect(schema.info.version).to.eql('0.1.0');
+          pm.expect(schema.paths).to.have.property('/api/v1/health');
+      });

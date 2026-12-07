@@ -1,0 +1,24 @@
+$kind: http-request
+name: Health check
+method: GET
+url: '{{base_url}}/api/v1/health'
+order: 1000
+description: Returns the process status and the configured service identity.
+examples: './.resources/health-check.resources/examples'
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('Status is 200', function () {
+          pm.response.to.have.status(200);
+      });
+
+      pm.test('Health payload matches the foundation contract', function () {
+          const body = pm.response.json();
+          pm.expect(body).to.eql({
+              status: 'ok',
+              service: 'CV RAG Backend',
+              version: '0.1.0',
+              environment: 'development'
+          });
+      });
