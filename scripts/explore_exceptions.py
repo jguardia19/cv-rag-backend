@@ -13,6 +13,24 @@ DOCUMENT_IDS = {
 }
 
 
+class DocumentError(Exception):
+    """Base exception for document-related errors."""
+
+    pass
+
+
+class EmptyDocumentError(DocumentError):
+    """Raised when a document has no content."""
+
+    pass
+
+
+class UnregisteredDocumentError(DocumentError):
+    """Raised when a document is not registered."""
+
+    pass
+
+
 def discover_documents(directory: Path) -> list[Path]:
     """Discover Markdown documents in a directory"""
 
@@ -28,7 +46,12 @@ def read_document(file_path: Path) -> str:
     if not file_path.is_file():
         raise FileNotFoundError(f"Document not found or invalid: {file_path}")
 
-    return file_path.read_text(encoding="utf-8")
+    content = file_path.read_text(encoding="utf-8")
+
+    if not content.strip():
+        raise EmptyDocumentError(f"Document is empty: {file_path.name}")
+
+    return content
 
 
 def build_metadata(file_path: Path, content: str) -> dict:
@@ -45,12 +68,24 @@ def build_metadata(file_path: Path, content: str) -> dict:
     }
 
 
-def load_documents(directory: Path) -> list[dict]:
+def build_error(file_path: Path, error: Exception) -> dict:
+    """Build a structured document error."""
+
+    return {
+        "filename": file_path.name,
+        "category": file_path.stem,
+        "error_type": type(error).__name__,
+        "message": str(error),
+    }
+
+
+def load_documents(directory: Path) -> dict:
     """Load and structure all registered documents."""
 
     documents = discover_documents(directory)
 
     metadata_list = []
+    error_list = []
 
     for document in documents:
         if document.stem not in DOCUMENT_IDS:
@@ -61,25 +96,50 @@ def load_documents(directory: Path) -> list[dict]:
 
         except FileNotFoundError as error:
             print(f"File not found [{document.name}]: {error}")
-            continue
+            error_data = build_error(document, error)
+            error_list.append(error_data)
 
         except PermissionError as error:
             print(f"Permission denied [{document.name}]: {error}")
-            continue
+            error_data = build_error(document, error)
+            error_list.append(error_data)
 
         except UnicodeDecodeError as error:
             print(f"Invalid encoding [{document.name}]: {error}")
-            continue
+            error_data = build_error(document, error)
+            error_list.append(error_data)
 
         except OSError as error:
             print(f"I/O error [{document.name}]: {error}")
-            continue
+            error_data = build_error(document, error)
+            error_list.append(error_data)
 
-        metadata = build_metadata(document, content)
+        except EmptyDocumentError as error:
+            print(f"Empty document [{document.name}]: {error}")
+            error_data = build_error(document, error)
+            error_list.append(error_data)
 
-        metadata_list.append(metadata)
+        else:
+            metadata = build_metadata(document, content)
+            metadata_list.append(metadata)
 
-    return metadata_list
+        finally:
+            print(f"Finished processing: {document.name}")
+
+    if error_list:
+        print("\n=== DOCUMENT ERRORS ===\n")
+        for error in error_list:
+            print(error)
+
+    return {
+        "documents": metadata_list,
+        "errors": error_list,
+        "summary": {
+            "discovered": len(documents),
+            "processed": len(metadata_list),
+            "failed": len(error_list),
+        },
+    }
 
 
 def print_summary(documents: list[dict]) -> None:
@@ -128,9 +188,25 @@ def print_summary(documents: list[dict]) -> None:
 def main() -> None:
     """Run the knowledge base explorer."""
 
-    documents = load_documents(KNOWLEDGE_PATH)
+    result = load_documents(KNOWLEDGE_PATH)
+
+    documents = result["documents"]
+    errors = result["errors"]
+    summary = result["summary"]
 
     print_summary(documents)
+
+    if errors:
+        print("\n=== DOCUMENT ERRORS ===\n")
+
+        for error in errors:
+            print(error)
+
+    print("\n=== LOADING SUMMARY ===\n")
+
+    print(f"Discovered documents: {summary['discovered']}")
+    print(f"Processed documents: {summary['processed']}")
+    print(f"Failed documents: {summary['failed']}")
 
 
 if __name__ == "__main__":
