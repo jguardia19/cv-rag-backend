@@ -1,0 +1,137 @@
+from pathlib import Path
+
+KNOWLEDGE_PATH = Path("knowledge")
+
+DOCUMENT_IDS = {
+    "profile": "DOC-001",
+    "experience": "DOC-002",
+    "technical_skills": "DOC-003",
+    "projects": "DOC-004",
+    "education": "DOC-005",
+    "certifications": "DOC-006",
+    "faq": "DOC-007",
+}
+
+
+def discover_documents(directory: Path) -> list[Path]:
+    """Discover Markdown documents in a directory"""
+
+    if not directory.is_dir():
+        return []
+
+    return sorted(document for document in directory.glob("*.md") if document.is_file())
+
+
+def read_document(file_path: Path) -> str:
+    """Read the content of a Markdown document"""
+
+    if not file_path.is_file():
+        raise FileNotFoundError(f"Document not found or invalid: {file_path}")
+
+    return file_path.read_text(encoding="utf-8")
+
+
+def build_metadata(file_path: Path, content: str) -> dict:
+    """Build a structured document dictionary."""
+
+    return {
+        "id": DOCUMENT_IDS[file_path.stem],
+        "filename": file_path.name,
+        "category": file_path.stem,
+        "language": "en",
+        "extension": file_path.suffix,
+        "characters": len(content),
+        "content": content,
+    }
+
+
+def load_documents(directory: Path) -> list[dict]:
+    """Load and structure all registered documents."""
+
+    documents = discover_documents(directory)
+
+    metadata_list = []
+
+    for document in documents:
+        if document.stem not in DOCUMENT_IDS:
+            print(f"Warning: Unregistered document {document.name}")
+            continue
+        try:
+            content = read_document(document)
+
+        except FileNotFoundError as error:
+            print(f"File not found [{document.name}]: {error}")
+            continue
+
+        except PermissionError as error:
+            print(f"Permission denied [{document.name}]: {error}")
+            continue
+
+        except UnicodeDecodeError as error:
+            print(f"Invalid encoding [{document.name}]: {error}")
+            continue
+
+        except OSError as error:
+            print(f"I/O error [{document.name}]: {error}")
+            continue
+
+        metadata = build_metadata(document, content)
+
+        metadata_list.append(metadata)
+
+    return metadata_list
+
+
+def print_summary(documents: list[dict]) -> None:
+    """Display knowledge base statistics."""
+
+    print("=== KNOWLEDGE BASE DOCUMENTS ===\n")
+
+    for document in documents:
+        print(f"ID: {document['id']}")
+        print(f"Filename: {document['filename']}")
+        print(f"Category: {document['category']}")
+        print(f"Characters: {document['characters']}")
+        print("-" * 32)
+
+    total_documents = len(documents)
+    total_characters = sum(document["characters"] for document in documents)
+
+    average_characters = (
+        total_characters / total_documents if total_documents > 0 else 0.0
+    )
+
+    print("\n=== KNOWLEDGE BASE SUMMARY ===\n")
+
+    print(f"\nTotal documents: {total_documents}")
+    print(f"Total characters: {total_characters}")
+    print(f"Average characters per document: {average_characters:.2f}")
+
+    if documents:
+        largest_document = max(documents, key=lambda document: document["characters"])
+
+        smallest_document = min(documents, key=lambda document: document["characters"])
+
+        print("\n=== DOCUMENT STATISTICS ===\n")
+
+        print(
+            f"Largest document: {largest_document['filename']} "
+            f"({largest_document['characters']:,} characters)"
+        )
+
+        print(
+            f"Smallest document: {smallest_document['filename']} "
+            f"({smallest_document['characters']:,} characters)"
+        )
+
+
+def main() -> None:
+    """Run the knowledge base explorer."""
+
+    documents = load_documents(KNOWLEDGE_PATH)
+
+    print_summary(documents)
+
+
+if __name__ == "__main__":
+    main()
