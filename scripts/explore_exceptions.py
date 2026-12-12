@@ -88,10 +88,12 @@ def load_documents(directory: Path) -> dict:
     error_list = []
 
     for document in documents:
-        if document.stem not in DOCUMENT_IDS:
-            print(f"Warning: Unregistered document {document.name}")
-            continue
         try:
+            if document.stem not in DOCUMENT_IDS:
+                raise UnregisteredDocumentError(
+                    f"Document is not registered: {document.name}"
+                )
+
             content = read_document(document)
 
         except FileNotFoundError as error:
@@ -119,18 +121,17 @@ def load_documents(directory: Path) -> dict:
             error_data = build_error(document, error)
             error_list.append(error_data)
 
+        except UnregisteredDocumentError as error:
+            print(f"Unregistered document [{document.name}]: {error}")
+            error_data = build_error(document, error)
+            error_list.append(error_data)
+
         else:
             metadata = build_metadata(document, content)
             metadata_list.append(metadata)
 
         finally:
             print(f"Finished processing: {document.name}")
-
-    if error_list:
-        print("\n=== DOCUMENT ERRORS ===\n")
-        for error in error_list:
-            print(error)
-
     return {
         "documents": metadata_list,
         "errors": error_list,
