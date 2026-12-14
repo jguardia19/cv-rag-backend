@@ -124,32 +124,6 @@ def build_error(
     )
 
 
-document = Document(
-    id="DOC-001",
-    filename="profile.md",
-    category="profile",
-    characters=5,
-    content="Hello",
-)
-
-error = DocumentErrorDetail(
-    filename="education.md",
-    category="education",
-    error_type="EmptyDocumentError",
-    message="Document is empty",
-)
-
-summary = LoadingSummary(
-    discovered=2,
-    processed=1,
-    failed=1,
-)
-
-result = LoadingResult(
-    documents=[document],
-    errors=[error],
-    summary=summary,
-)
 
 #json_doc = Path("loading_result.json")
 #json_content = json_doc.read_text(encoding="utf-8")
@@ -191,26 +165,60 @@ result = LoadingResult(
 
 
 
+def main() -> None:
 
-try:
+    """Run Pydantic exploration exercises."""
+
     document = Document(
         id="DOC-001",
         filename="profile.md",
         category="profile",
-        language="fr",
-        extension=".pdf",
-        characters=-5,
+        characters=5,
         content="Hello",
     )
 
-    print(document)
+    error = DocumentErrorDetail(
+        filename="education.md",
+        category="education",
+        error_type="EmptyDocumentError",
+        message="Document is empty",
+    )
 
-except ValidationError as error:
-    print("Document validation failed")
-    for detail in error.errors():
-       print(detail["loc"])
-       print(detail["msg"])
-       print("-" * 32)
+    summary = LoadingSummary(
+        discovered=2,
+        processed=1,
+        failed=1,
+    )
 
-print("Application continues")
+    result = LoadingResult(
+        documents=[document],
+        errors=[error],
+        summary=summary,
+    )
 
+    
+    try:
+        document = Document(
+            id="DOC-001",
+            filename="profile.md",
+            category="profile",
+            language="fr",
+            extension=".pdf",
+            characters=-5,
+            content="Hello",
+        )
+
+        print(document)
+
+    except ValidationError as error:
+        print("Document validation failed")
+        for detail in error.errors():
+            print(detail["loc"])
+            print(detail["msg"])
+            print("-" * 32)
+
+    print("Application continues")
+
+
+if __name__ == "__main__":
+    main()
