@@ -34,3 +34,7 @@ dist/
 # OS
 .DS_Store
 Thumbs.db
+
+# Local knowledge base experiments
+/knowledge_test/
+/loading_result.json
