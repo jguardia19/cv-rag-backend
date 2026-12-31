@@ -2,6 +2,8 @@ from typing import Self
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
+from app.schemas.knowledge import DocumentErrorDetail
+
 
 class DocumentMetadata(BaseModel):
     """Represent the metadata of a knowledge base document."""
@@ -71,5 +73,21 @@ class DocumentListResponse(BaseModel):
             raise ValueError(
                 f"Total must match documents count: "
                 f"expected {len(self.documents)}, got {self.total}"
+            )
+        return self
+
+
+class DocumentErrorsResponse(BaseModel):
+    """Represent a list of knowledge base document errors."""
+
+    total: int = Field(ge=0)
+    errors: list[DocumentErrorDetail]
+
+    @model_validator(mode="after")
+    def validate_total(self) -> Self:
+        if len(self.errors) != self.total:
+            raise ValueError(
+                f"Total must match errors count: "
+                f"expected {len(self.errors)}, got {self.total}"
             )
         return self
