@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends
 
 from app.api.dependencies import get_knowledge_service
 from app.schemas.documents import DocumentListResponse, DocumentMetadata
+from app.schemas.knowledge import LoadingSummary
 from app.services.knowledge_service import KnowledgeService
 
 router = APIRouter(prefix="/documents", tags=["Documents"])
@@ -38,3 +39,15 @@ def list_documents(
         total=len(metadata_list),
         documents=metadata_list,
     )
+
+
+@router.get("/summary", response_model=LoadingSummary)
+def get_documents_summary(
+    service: Annotated[
+        KnowledgeService,
+        Depends(get_knowledge_service),
+    ],
+) -> LoadingSummary:
+    """Return the knowledge base loading summary."""
+
+    return service.get_summary()
